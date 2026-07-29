@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% set active='reconcile' %}
+{% block title %}Reconcile{% endblock %}
+{% macro money(v) %}{{ '{:,.2f}'.format(v) }}{% endmacro %}
+{% block content %}
+<h1>P&amp;L reconciliation — application vs QuickBooks (cash basis)</h1>
+
+{% if error %}
+<div class="card"><span class="tag bad">Could not reconcile</span><pre>{{ error }}</pre></div>
+{% elif rec %}
+<div class="card">
+<p>Overall status:
+  {% if rec.overall == 'RECONCILED' %}<span class="tag ok" style="font-size:14px">RECONCILED — every account and net profit match</span>
+  {% else %}<span class="tag bad" style="font-size:14px">MISMATCH — see rows below</span>{% endif %}
+</p>
+<table>
+<tr><th>Account</th>
+{% for m in rec.months %}<th class="num" colspan="3">{{ m }}</th>{% endfor %}
+<th class="num" colspan="3">Total</th><th>Status</th></tr>
+<tr><th></th>{% for m in rec.months %}<th class="num">App</th><th class="num">QBO</th><th class="num">Δ</th>{% endfor %}
+<th class="num">App</th><th class="num">QBO</th><th class="num">Δ</th><th></th></tr>
+{% for l in rec.lines %}
+<tr>
+<td>{{ l.account }} {{ l.name }}</td>
+{% for r in l.months %}
+  <td class="num">{{ money(r.app) }}</td><td class="num">{{ money(r.qbo) }}</td>
+  <td class="num {{ 'neg' if r.diff|abs >= 0.01 }}">{{ money(r.diff) }}</td>
+{% endfor %}
+<td class="num">{{ money(l.app_total) }}</td><td class="num">{{ money(l.qbo_total) }}</td>
+<td class="num {{ 'neg' if l.diff|abs >= 0.01 }}">{{ money(l.diff) }}</td>
+<td>{% if l.status=='matched' %}<span class="tag ok">matched</span>
+    {% else %}<span class="tag bad">mismatch</span><div class="mut">{{ l.explanation }}</div>{% endif %}</td>
+</tr>
+{% endfor %}
+<tr class="total">
+<td>Net profit / (loss)</td>
+{% for r in rec.net_profit.months %}
+  <td class="num">{{ money(r.app) }}</td><td class="num">{{ money(r.qbo) }}</td>
+  <td class="num {{ 'neg' if r.diff|abs >= 0.01 }}">{{ money(r.diff) }}</td>
+{% endfor %}
+<td class="num">{{ money(rec.net_profit.app_total) }}</td>
+<td class="num">{{ money(rec.net_profit.qbo_total) }}</td>
+<td class="num {{ 'neg' if rec.net_profit.diff|abs >= 0.01 }}">{{ money(rec.net_profit.diff) }}</td>
+<td>{% if rec.net_profit.status=='matched' %}<span class="tag ok">matched</span>{% else %}<span class="tag bad">mismatch</span>{% endif %}</td>
+</tr>
+</table>
+<p class="mut">QBO amounts pulled live from the Reports API (ProfitAndLoss, accounting_method=Cash, by month). Refresh after every sync run.</p>
+</div>
+{% endif %}
+{% endblock %}

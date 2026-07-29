@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% set active='upload' %}
+{% block title %}Ingested{% endblock %}
+{% block content %}
+<h1>Ingest complete — {{ stats.file }}</h1>
+<div class="grid">
+  <div class="stat"><b>{{ stats.rows }}</b><span class="mut">rows in file</span></div>
+  <div class="stat"><b>{{ stats.ingested }}</b><span class="mut">ingested &amp; classified</span></div>
+  <div class="stat"><b>{{ stats.duplicates }}</b><span class="mut">duplicates held</span></div>
+  <div class="stat"><b>{{ stats.flagged }}</b><span class="mut">flagged for review</span></div>
+</div>
+<p>
+  <a class="btn" href="/review">Review classifications →</a>
+  <a class="btn ghost" href="/">Upload another file</a>
+</p>
+{% endblock %}

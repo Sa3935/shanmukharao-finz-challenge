@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% set active='sync' %}
+{% block title %}Sync{% endblock %}
+{% block content %}
+<h1>Sync to QuickBooks Online</h1>
+
+{% if not qbo_connected %}
+<div class="card"><p>Not connected to QuickBooks yet.</p>
+<a class="btn" href="/qbo/connect">Connect to QBO sandbox</a></div>
+{% endif %}
+
+<div class="grid">
+  <div class="stat"><b>{{ pending }}</b><span class="mut">approved, awaiting sync</span></div>
+  <div class="stat"><b>{{ synced }}</b><span class="mut">synced</span></div>
+  <div class="stat"><b>{{ failed|length }}</b><span class="mut">failed</span></div>
+</div>
+
+<div class="card">
+<form method="post" action="/sync/run">
+  <button class="btn" {% if not qbo_connected %}disabled{% endif %}>Run sync</button>
+  <span class="mut">Idempotent: already-synced transactions are skipped; failed ones retried. Safe to run repeatedly.</span>
+</form>
+
+{% if result %}
+  <h2>Last run</h2>
+  {% if result.error %}<p class="tag bad">Error</p><pre>{{ result.error }}</pre>
+  {% else %}
+  <p><span class="tag ok">{{ result.posted }} posted</span>
+     <span class="tag info">{{ result.skipped_already_synced }} already in QBO (adopted)</span>
+     <span class="tag {{ 'bad' if result.failed else 'ok' }}">{{ result.failed }} failed</span></p>
+  {% endif %}
+{% endif %}
+</div>
+
+{% if failed %}
+<div class="card"><h2>Failed transactions</h2>
+<table>
+<tr><th>Date</th><th>ID</th><th>Description</th><th class="num">Amount</th><th>Error</th></tr>
+{% for t in failed %}
+<tr><td>{{ t.txn_date }}</td><td>{{ t.bank_txn_id or '—' }}</td><td>{{ t.description_norm }}</td>
+<td class="num">{{ '{:,.2f}'.format(t.amount) }}</td><td class="neg">{{ t.sync.error }}</td></tr>
+{% endfor %}
+</table>
+<p class="mut">Fix the cause (e.g. missing QBO account, expired connection) and press Run sync again — only these rows are retried.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% set active='review' %}
+{% block title %}Review{% endblock %}
+{% block content %}
+<h1>Review transactions</h1>
+
+<div class="card">
+<form method="get" action="/review" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <select name="status">
+    {% for s in ['classified','flagged','duplicate',''] %}
+    <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s or 'all statuses' }}</option>
+    {% endfor %}
+  </select>
+  <select name="month">
+    <option value="">all months</option>
+    {% for m in months %}<option value="{{ m }}" {% if month==m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+  </select>
+  <input type="text" name="q" placeholder="search description" value="{{ q }}">
+  <button class="btn sm" type="submit">Filter</button>
+  <span style="margin-left:auto">
+    <form method="post" action="/review/bulk/approve-high-confidence" style="display:inline"><button class="btn sm ghost">Approve all ≥90% confidence</button></form>
+    <form method="post" action="/reclassify" style="display:inline"><button class="btn sm ghost">Re-run classifier</button></form>
+  </span>
+</form>
+</div>
+
+<div class="card" style="overflow-x:auto">
+<table>
+<tr><th>Date</th><th>ID</th><th>Description</th><th class="num">Amount</th><th>Bank</th>
+<th>Classification</th><th>Conf.</th><th>Why</th><th>Sync</th><th style="min-width:230px">Action</th></tr>
+{% for t in txns %}
+<tr>
+  <td>{{ t.txn_date }}</td>
+  <td class="mut">{{ t.bank_txn_id or '—' }}</td>
+  <td>{{ t.description_norm }}</td>
+  <td class="num {{ 'neg' if t.amount and t.amount < 0 }}">{{ '%.2f'|format(t.amount) if t.amount is not none else '—' }}</td>
+  <td class="mut">{{ t.bank_account_name }}</td>
+  <td>
+    {% if t.status == 'duplicate' %}<span class="tag warn">duplicate</span>
+    {% elif t.status == 'flagged' %}<span class="tag bad">flagged</span><div class="mut">{{ t.errors|join('; ') }}</div>
+    {% else %}
+      {{ t.classification.account or '—' }} {{ t.classification.account and t.classification.account|acct_name or '' }}
+      <div class="mut">{{ t.classification.txn_type }} · {{ t.classification.source }}</div>
+    {% endif %}
+  </td>
+  <td>{% if t.status=='classified' %}
+    <span class="tag {{ 'ok' if t.classification.confidence >= 0.9 else 'warn' }}">{{ (t.classification.confidence*100)|round|int }}%</span>
+    {% if t.review.approved %}<span class="tag ok">✓</span>{% endif %}
+  {% endif %}</td>
+  <td class="mut" style="max-width:220px">{{ t.classification.rationale if t.status=='classified' }}</td>
+  <td>{% if t.sync and t.sync.status=='synced' %}<span class="tag ok">{{ t.sync.qbo_type }} #{{ t.sync.qbo_id }}</span>
+      {% elif t.sync and t.sync.status=='failed' %}<span class="tag bad">failed</span>{% endif %}</td>
+  <td>
+    {% if t.status == 'classified' %}
+    <form method="post" action="/review/{{ t._id }}" style="display:flex;gap:4px">
+      <select name="account">
+        <option value="">keep</option>
+        {% for num, label in options %}<option value="{{ num }}">{{ label }}</option>{% endfor %}
+      </select>
+      <select name="txn_type">
+        {% for tt in ['revenue','cogs','expense','refund','transfer','owner_contribution','owner_distribution','fixed_asset'] %}
+        <option value="{{ tt }}" {% if t.classification.txn_type==tt %}selected{% endif %}>{{ tt }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn sm" name="action" value="correct">Save</button>
+      {% if not t.review.approved %}<button class="btn sm ghost" name="action" value="approve">Approve</button>
+      {% else %}<button class="btn sm ghost" name="action" value="unapprove">Unapprove</button>{% endif %}
+    </form>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
+<p class="mut">{{ txns|length }} transactions shown. Corrections are stored and reapplied to matching future patterns.</p>
+</div>
+{% endblock %}

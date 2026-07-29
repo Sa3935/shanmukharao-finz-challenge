@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% set active='pnl' %}
+{% block title %}{{ name }}{% endblock %}
+{% block content %}
+<h1>{{ account }} · {{ name }} {% if month %}<span class="mut">({{ month }})</span>{% endif %}</h1>
+<p><a class="btn sm ghost" href="/pnl">← Back to P&amp;L</a></p>
+<div class="card">
+<table>
+<tr><th>Date</th><th>Bank txn ID</th><th>Description</th><th class="num">Amount</th><th>Source file</th><th>Conf.</th></tr>
+{% set total = namespace(v=0) %}
+{% for t in txns %}
+<tr><td>{{ t.txn_date }}</td><td class="mut">{{ t.bank_txn_id or '—' }}</td>
+<td>{{ t.description_norm }}</td>
+<td class="num {{ 'neg' if t.amount < 0 }}">{{ '{:,.2f}'.format(t.amount) }}</td>
+<td class="mut">{{ t.source_file }}</td>
+<td><span class="tag {{ 'ok' if t.classification.confidence>=0.9 else 'warn' }}">{{ (t.classification.confidence*100)|round|int }}%</span></td></tr>
+{% set total.v = total.v + t.amount %}
+{% endfor %}
+<tr class="total"><td colspan="3">Total ({{ txns|length }} transactions)</td>
+<td class="num {{ 'neg' if total.v < 0 }}">{{ '{:,.2f}'.format(total.v) }}</td><td></td><td></td></tr>
+</table>
+</div>
+{% endblock %}

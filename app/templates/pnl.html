@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% set active='pnl' %}
+{% block title %}P&L{% endblock %}
+{% macro money(v) %}<td class="num {{ 'neg' if v < 0 }}">{{ '{:,.2f}'.format(v) }}</td>{% endmacro %}
+{% block content %}
+<h1>Profit &amp; Loss — cash basis (internal)</h1>
+<div class="card" style="overflow-x:auto">
+<table>
+<tr><th>Account</th>{% for m in pnl.months %}<th class="num">{{ m }}</th>{% endfor %}<th class="num">Total</th></tr>
+
+<tr class="section"><td>Revenue</td>{% for m in pnl.months %}<td></td>{% endfor %}<td></td></tr>
+{% for r in pnl.revenue.rows %}
+<tr><td><a href="/pnl/detail/{{ r.account }}">{{ r.account }} {{ r.name }}</a></td>
+{% for m in pnl.months %}{{ money(r.months[m]) }}{% endfor %}{{ money(r.total) }}</tr>
+{% endfor %}
+<tr class="total"><td>Net revenue</td>{% for m in pnl.months %}{{ money(pnl.revenue.months[m]) }}{% endfor %}{{ money(pnl.revenue.total) }}</tr>
+
+<tr class="section"><td>Cost of Goods Sold</td>{% for m in pnl.months %}<td></td>{% endfor %}<td></td></tr>
+{% for r in pnl.cogs.rows %}
+<tr><td><a href="/pnl/detail/{{ r.account }}">{{ r.account }} {{ r.name }}</a></td>
+{% for m in pnl.months %}{{ money(r.months[m]) }}{% endfor %}{{ money(r.total) }}</tr>
+{% endfor %}
+<tr class="total"><td>Total COGS</td>{% for m in pnl.months %}{{ money(pnl.cogs.months[m]) }}{% endfor %}{{ money(pnl.cogs.total) }}</tr>
+
+<tr class="total"><td>Gross profit</td>{% for m in pnl.months %}{{ money(pnl.gross_profit.months[m]) }}{% endfor %}{{ money(pnl.gross_profit.total) }}</tr>
+
+<tr class="section"><td>Operating expenses</td>{% for m in pnl.months %}<td></td>{% endfor %}<td></td></tr>
+{% for r in pnl.opex.rows %}
+<tr><td><a href="/pnl/detail/{{ r.account }}">{{ r.account }} {{ r.name }}</a></td>
+{% for m in pnl.months %}{{ money(r.months[m]) }}{% endfor %}{{ money(r.total) }}</tr>
+{% endfor %}
+<tr class="total"><td>Total operating expenses</td>{% for m in pnl.months %}{{ money(pnl.opex.months[m]) }}{% endfor %}{{ money(pnl.opex.total) }}</tr>
+
+<tr class="total"><td>Net profit / (loss)</td>{% for m in pnl.months %}{{ money(pnl.net_profit.months[m]) }}{% endfor %}{{ money(pnl.net_profit.total) }}</tr>
+</table>
+<p class="mut">Excluded from this statement: transfers, owner contributions/distributions, fixed-asset purchases, duplicates, and flagged records. Click any account for the transactions behind the line.</p>
+</div>
+{% endblock %}

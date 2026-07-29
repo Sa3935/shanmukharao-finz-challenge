@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% set active='upload' %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<h1>Upload bank data</h1>
+
+{% if columns %}
+<div class="card">
+  <h2>Map columns for <code>{{ filename }}</code></h2>
+  <p class="mut">Match this file's columns to the canonical fields. The mapping is saved and reused for files with the same header set.</p>
+  <form method="post" action="/upload/confirm">
+    <input type="hidden" name="filename" value="{{ filename }}">
+    <table style="max-width:640px">
+      {% for field, label, required in fields %}
+      <tr>
+        <td style="width:220px">{{ label }}{% if required %} <span class="neg">*</span>{% endif %}</td>
+        <td>
+          <select name="map_{{ field }}">
+            <option value="">— not present —</option>
+            {% for c in columns %}
+            <option value="{{ c }}" {% if mapping.get(field)==c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    <h2>Preview (first 5 rows)</h2>
+    <div style="overflow-x:auto"><table>
+      <tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr>
+      {% for row in preview %}<tr>{% for c in columns %}<td>{{ row[c] }}</td>{% endfor %}</tr>{% endfor %}
+    </table></div>
+    <p><button class="btn" type="submit">Ingest with this mapping</button></p>
+  </form>
+</div>
+
+{% else %}
+<div class="card">
+  <form method="post" action="/upload" enctype="multipart/form-data">
+    <p>Upload a bank CSV or Excel export (any column order — you confirm the mapping next).</p>
+    <input type="file" name="file" accept=".csv,.xlsx,.xls" required>
+    <button class="btn" type="submit">Upload</button>
+  </form>
+</div>
+
+{% if counts %}
+<div class="grid">
+  <div class="stat"><b>{{ counts.classified }}</b><span class="mut">classified</span></div>
+  <div class="stat"><b>{{ counts.duplicates }}</b><span class="mut">duplicates held</span></div>
+  <div class="stat"><b>{{ counts.flagged }}</b><span class="mut">flagged</span></div>
+  <div class="stat"><b>{{ counts.approved }}</b><span class="mut">approved</span></div>
+  <div class="stat"><b>{{ counts.synced }}</b><span class="mut">synced to QBO</span></div>
+  <div class="stat"><b>{{ counts.failed }}</b><span class="mut">sync failures</span></div>
+</div>
+{% endif %}
+
+{% if uploads %}
+<div class="card"><h2>Upload history</h2>
+<table>
+<tr><th>When (UTC)</th><th>File</th><th class="num">Rows</th><th class="num">Ingested</th><th class="num">Duplicates</th><th class="num">Flagged</th></tr>
+{% for u in uploads %}
+<tr><td>{{ u.at[:19] }}</td><td>{{ u.file }}</td><td class="num">{{ u.rows }}</td>
+<td class="num">{{ u.ingested }}</td><td class="num">{{ u.duplicates }}</td><td class="num">{{ u.flagged }}</td></tr>
+{% endfor %}
+</table></div>
+{% endif %}
+{% endif %}
+{% endblock %}
